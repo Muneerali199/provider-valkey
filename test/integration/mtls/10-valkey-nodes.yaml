@@ -12,5 +12,7 @@ metadata:
     valkey.io/node-index: "0"
 spec:
   image: valkey/valkey:9.0.6
+  sharedConfigMapName: test-valkey-mtls-shared
+  configRevision: "000000000000"
   persistence:
     size: 1Gi

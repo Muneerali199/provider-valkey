@@ -139,6 +139,18 @@ affected instances before upgrading:
 kubectl get valkeycluster -A -o json | jq -r '.items[] | select((.spec.workloadType // "StatefulSet") == "StatefulSet" and (.metadata.name | length) > 41) | "\(.metadata.namespace)/\(.metadata.name)"'
 ```
 
+Upgrading to valkey-operator `0.10.x` rolls every Valkey pod once. **A shard with no
+replica and no persistent storage loses its data on that roll.** Before upgrading, check
+the [upstream upgrade notes](https://github.com/valkey-io/valkey-operator/releases/tag/v0.10.0):
+fix invalid engine config and any manually declared users without a password Secret name,
+then apply both CRDs before upgrading. Invalid legacy config can prevent ValkeyCluster
+creation or updates even though the provider permits unrelated Instance updates with a
+warning. An operator started against old CRDs must be
+restarted after the CRDs are updated. The operator renames its ACL and system-password
+Secrets; upgrade plugin-user-management to a compatible version first. Custom operator
+RBAC must grant `get` and `patch` on `pods/status`. If `operator.image.tag` is set,
+update it or clear the override.
+
 Upgrading to valkey-operator `0.9.x` rolls every Valkey pod once, one at a time, failing over
 before each primary. **An instance with no replicas and no persistent storage loses its data on
 that roll.** Apply the CRDs **before** `helm upgrade`: the provider now writes
@@ -349,8 +361,9 @@ Source of truth: [definition/versions.yaml](definition/versions.yaml).
 
 Technology-specific knobs:
 
-- **Engine config** — arbitrary Valkey config keys via `components.engine.parameters.config`
-  (e.g. `maxmemory-policy`). Operator-managed keys (port, TLS, ACL) are ignored.
+- **Engine config** — Valkey config keys via `components.engine.parameters.config`
+  (e.g. `maxmemory-policy`). Keys must be lowercase; operator-managed keys such as
+  `port` are rejected. See the [reserved keys](https://github.com/valkey-io/valkey-operator/blob/v0.10.0/docs/valkeycluster.md#reserved-keys).
 - **TLS** — on by default; configured in `spec.parameters.tls`, see [TLS](#tls).
 - **Cluster shards** — set `topology.parameters.numShards` (cluster topology only, minimum 3).
 

@@ -12,8 +12,8 @@ package components
 type ValkeyEngineConfig struct {
 	// Config holds additional Valkey configuration parameters that are passed
 	// through verbatim to the underlying ValkeyCluster (for example
-	// "maxmemory" or "maxmemory-policy"). Operator-managed keys such as port,
-	// TLS, and ACL settings are ignored.
+	// "maxmemory" or "maxmemory-policy"). Keys must be lowercase; the operator
+	// rejects reserved keys such as port and operator-managed TLS settings.
 	// +optional
 	Config map[string]string `json:"config,omitempty"`
 }

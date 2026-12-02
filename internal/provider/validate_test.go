@@ -15,6 +15,7 @@
 package provider
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -67,6 +68,31 @@ func monitoringParameters(raw string) func(*corev1alpha1.Instance) {
 	}
 }
 
+func TestValidateEngineConfigLimit(t *testing.T) {
+	config := make(map[string]string, 1001)
+	for i := 0; i < 1000; i++ {
+		config[fmt.Sprintf("key-%d", i)] = "value"
+	}
+	instance := &corev1alpha1.Instance{}
+	instance.Spec.Components = map[string]corev1alpha1.ComponentSpec{common.ComponentEngine: {}}
+	setConfig := func() {
+		raw, err := json.Marshal(map[string]any{"config": config})
+		if err != nil {
+			t.Fatal(err)
+		}
+		engineParameters(string(raw))(instance)
+	}
+	setConfig()
+	assert.Empty(t, validateEngineConfig(instance))
+
+	config["one-more"] = "value"
+	setConfig()
+	errs := validateEngineConfig(instance)
+	if assert.Len(t, errs, 1) {
+		assert.Equal(t, "spec.components[engine].parameters.config", errs[0].Field)
+	}
+}
+
 // TestValidate runs the checks the runtime runs before every Sync: the
 // schemas, supportedFields and catalog the provider publishes, then Validate.
 func TestValidate(t *testing.T) {
@@ -85,6 +111,44 @@ func TestValidate(t *testing.T) {
 	}{
 		{name: "valid replication", fixture: replicationFixture},
 		{name: "valid cluster", fixture: clusterFixture},
+		{
+			name: "valid engine config", fixture: replicationFixture,
+			mutate: engineParameters(`{"config":{"maxmemory-policy":"noeviction"}}`),
+		},
+		{
+			name: "uppercase engine config", fixture: replicationFixture,
+			mutate: func(in *corev1alpha1.Instance) {
+				engineParameters(`{"config":{"MaxMemory":"1gb"}}`)(in)
+				in.CreationTimestamp = metav1.Now()
+			},
+			want: []string{"spec.components[engine].parameters.config[MaxMemory]"},
+		},
+		{
+			name: "reserved engine config", fixture: replicationFixture,
+			mutate: engineParameters(`{"config":{"port":"6379"}}`),
+			want:   []string{"spec.components[engine].parameters.config[port]"},
+		},
+		{
+			name: "unchanged legacy config warns", fixture: replicationFixture,
+			mutate: engineParameters(`{"config":{"MaxMemory":"1gb"}}`),
+			old:    engineParameters(`{"config":{"MaxMemory":"1gb"}}`),
+			warns:  true,
+		},
+		{
+			name: "reconciling stored legacy config warns", fixture: replicationFixture,
+			mutate: func(in *corev1alpha1.Instance) {
+				engineParameters(`{"config":{"MaxMemory":"1gb"}}`)(in)
+				in.CreationTimestamp = metav1.Now()
+				in.ResourceVersion = "1"
+			},
+			warns: true,
+		},
+		{
+			name: "editing legacy config must fix it", fixture: replicationFixture,
+			mutate: engineParameters(`{"config":{"MaxMemory":"2gb"}}`),
+			old:    engineParameters(`{"config":{"MaxMemory":"1gb"}}`),
+			want:   []string{"spec.components[engine].parameters.config[MaxMemory]"},
+		},
 		{
 			name:    "no topology type",
 			fixture: replicationFixture,

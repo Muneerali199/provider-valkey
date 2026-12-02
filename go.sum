@@ -238,8 +238,8 @@ github.com/stretchr/testify v1.8.0/go.mod h1:yNjHg4UonilssWZ8iaSj1OCr/vHnekPRkoO
 github.com/stretchr/testify v1.8.1/go.mod h1:w2LPCIKwWwSfY2zedu0+kehJoqGctiVI29o6fzry7u4=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
-github.com/valkey-io/valkey-operator v0.9.0 h1:yHLPhaWTfseJSEqsFlPKmbke7Y/UROkUb54J5zB8ius=
-github.com/valkey-io/valkey-operator v0.9.0/go.mod h1:hG4Bm/be/UvRzxtEA+dULU/O1hurQ2UqJ6JyBKvFWdM=
+github.com/valkey-io/valkey-operator v0.10.0 h1:veE6GcncQUDn9ED5AfzTmae+Avjz4HEujDUqcG8FON0=
+github.com/valkey-io/valkey-operator v0.10.0/go.mod h1:4j9VM7zlNODoGCUA1oXgC0L86pKlF3puuj4zH/Hy0gk=
 github.com/x448/float16 v0.8.4 h1:qLwI1I70+NjRFUR3zs1JPUCgaCXSh3SW62uAKT1mSBM=
 github.com/x448/float16 v0.8.4/go.mod h1:14CWIYCyZA/cWjXOioeEpHeN/83MdbZDRQHoFcYsOfg=
 github.com/xeipuuv/gojsonpointer v0.0.0-20180127040702-4e3ac2762d5f/go.mod h1:N2zxlSyiKSe5eX1tZViRH5QA0qijqEDrYZiPEAiq3wU=
