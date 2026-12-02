@@ -133,6 +133,16 @@ required: with the `0.7.x` ValkeyNode CRD the API server silently drops the new
 `ValkeyCluster` whose name is too long for its StatefulSets (41 characters with single-digit
 shard and replica indexes), including the operator's status writes. The provider fails
 validation of such an `Instance` with the length its shards and replicas allow. List the
+
+Upgrading to valkey-operator `0.10.x` rolls every Valkey pod once. **A shard with no
+replica and no persistent storage loses its data on that roll.** Before upgrading, check
+the [upstream upgrade notes](https://github.com/valkey-io/valkey-operator/releases/tag/v0.10.0):
+fix invalid engine config and any manually declared users without a password Secret name,
+then apply both CRDs before upgrading. An operator started against old CRDs must be
+restarted after the CRDs are updated. The operator renames its ACL and system-password
+Secrets; upgrade plugin-user-management to a compatible version first. Custom operator
+RBAC must grant `get` and `patch` on `pods/status`. If `operator.image.tag` is set,
+update it or clear the override. List the
 affected instances before upgrading:
 
 ```bash
@@ -349,8 +359,9 @@ Source of truth: [definition/versions.yaml](definition/versions.yaml).
 
 Technology-specific knobs:
 
-- **Engine config** — arbitrary Valkey config keys via `components.engine.parameters.config`
-  (e.g. `maxmemory-policy`). Operator-managed keys (port, TLS, ACL) are ignored.
+- **Engine config** — Valkey config keys via `components.engine.parameters.config`
+  (e.g. `maxmemory-policy`). Keys must be lowercase; operator-managed keys such as
+  `port` are rejected. See the [reserved keys](https://github.com/valkey-io/valkey-operator/blob/v0.10.0/docs/valkeycluster.md#reserved-keys).
 - **TLS** — on by default; configured in `spec.parameters.tls`, see [TLS](#tls).
 - **Cluster shards** — set `topology.parameters.numShards` (cluster topology only, minimum 3).
 

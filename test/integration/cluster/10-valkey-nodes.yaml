@@ -12,6 +12,8 @@ metadata:
     valkey.io/node-index: "0"
 spec:
   image: valkey/valkey:9.0.6
+  sharedConfigMapName: test-valkey-cluster-shared
+  configRevision: "000000000000"
   persistence:
     size: 10Gi
 ---
@@ -26,6 +28,8 @@ metadata:
     valkey.io/node-index: "0"
 spec:
   image: valkey/valkey:9.0.6
+  sharedConfigMapName: test-valkey-cluster-shared
+  configRevision: "000000000000"
   persistence:
     size: 10Gi
 ---
@@ -40,5 +44,7 @@ metadata:
     valkey.io/node-index: "0"
 spec:
   image: valkey/valkey:9.0.6
+  sharedConfigMapName: test-valkey-cluster-shared
+  configRevision: "000000000000"
   persistence:
     size: 10Gi

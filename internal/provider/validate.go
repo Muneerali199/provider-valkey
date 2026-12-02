@@ -15,6 +15,10 @@
 package provider
 
 import (
+	"fmt"
+	"maps"
+	"regexp"
+	"slices"
 	"strings"
 
 	"k8s.io/apimachinery/pkg/util/validation/field"
@@ -22,6 +26,7 @@ import (
 
 	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
 	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	valkeyv1alpha1 "github.com/valkey-io/valkey-operator/api/v1alpha1"
 
 	"github.com/openeverest/provider-valkey/internal/common"
 )
@@ -29,6 +34,7 @@ import (
 var _ controller.ReferenceValidator = (*Provider)(nil)
 
 var componentsPath = field.NewPath("spec", "components")
+var valkeyConfigKey = regexp.MustCompile(`^[a-z0-9._-]+$`)
 
 // Validate checks the rules about the Instance alone. The runtime runs it once
 // the Instance matches the topologies, components, versions and parameter
@@ -54,8 +60,37 @@ func (p *Provider) Validate(in controller.ValidationInput) controller.Validation
 	tlsErrs, warnings := validateTLS(&in.Provider.Spec, instance)
 	errs = append(errs, tlsErrs...)
 	errs = append(errs, validateTLSTransition(instance, in.Old)...)
+	configErrs := validateEngineConfig(instance)
+	// Reconciliation validates a stored Instance without an Old object.
+	// Do not block it from reconciling unchanged legacy config.
+	unchanged := in.Old != nil && maps.Equal(engineConfig(instance), engineConfig(in.Old))
+	stored := in.Old == nil && !instance.CreationTimestamp.IsZero()
+	if unchanged || stored {
+		for _, err := range configErrs {
+			warnings = append(warnings, err.Error())
+		}
+	} else {
+		errs = append(errs, configErrs...)
+	}
 
 	return controller.ValidationResult{Errors: errs, Warnings: warnings}
+}
+
+func validateEngineConfig(in *corev1alpha1.Instance) field.ErrorList {
+	cfg := engineConfig(in)
+	path := componentsPath.Key(common.ComponentEngine).Child("parameters", "config")
+	var errs field.ErrorList
+	if len(cfg) > 1000 {
+		errs = append(errs, field.TooMany(path, len(cfg), 1000))
+	}
+	for key := range cfg {
+		if !valkeyConfigKey.MatchString(key) {
+			errs = append(errs, field.Invalid(path.Key(key), key, "must contain only lowercase letters, digits, '.', '_' or '-'"))
+		} else if slices.Contains(valkeyv1alpha1.ReservedConfigKeys, key) {
+			errs = append(errs, field.Forbidden(path.Key(key), fmt.Sprintf("%q is managed by the operator", key)))
+		}
+	}
+	return errs
 }
 
 // ValidateReferences checks the rules that read the cluster: the running

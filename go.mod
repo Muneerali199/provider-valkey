@@ -7,7 +7,7 @@ require (
 	github.com/google/cel-go v0.31.0
 	github.com/openeverest/openeverest/v2 v2.0.0-dev.2.0.20261117185355-3a639f48ff47
 	github.com/stretchr/testify v1.12.1
-	github.com/valkey-io/valkey-operator v0.9.0
+	github.com/valkey-io/valkey-operator v0.10.0
 	k8s.io/api v0.37.2
 	k8s.io/apimachinery v0.37.2
 	k8s.io/client-go v0.37.2
