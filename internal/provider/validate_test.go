@@ -15,6 +15,7 @@
 package provider
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -64,6 +65,31 @@ func monitoringParameters(raw string) func(*corev1alpha1.Instance) {
 		in.Spec.Components[common.ComponentMonitoring] = corev1alpha1.ComponentSpec{
 			Parameters: &runtime.RawExtension{Raw: []byte(raw)},
 		}
+	}
+}
+
+func TestValidateEngineConfigLimit(t *testing.T) {
+	config := make(map[string]string, 1001)
+	for i := 0; i < 1000; i++ {
+		config[fmt.Sprintf("key-%d", i)] = "value"
+	}
+	instance := &corev1alpha1.Instance{}
+	instance.Spec.Components = map[string]corev1alpha1.ComponentSpec{common.ComponentEngine: {}}
+	setConfig := func() {
+		raw, err := json.Marshal(map[string]any{"config": config})
+		if err != nil {
+			t.Fatal(err)
+		}
+		engineParameters(string(raw))(instance)
+	}
+	setConfig()
+	assert.Empty(t, validateEngineConfig(instance))
+
+	config["one-more"] = "value"
+	setConfig()
+	errs := validateEngineConfig(instance)
+	if assert.Len(t, errs, 1) {
+		assert.Equal(t, "spec.components[engine].parameters.config", errs[0].Field)
 	}
 }
 
