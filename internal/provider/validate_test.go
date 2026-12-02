@@ -91,8 +91,11 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "uppercase engine config", fixture: replicationFixture,
-			mutate: engineParameters(`{"config":{"MaxMemory":"1gb"}}`),
-			want:   []string{"spec.components[engine].parameters.config[MaxMemory]"},
+			mutate: func(in *corev1alpha1.Instance) {
+				engineParameters(`{"config":{"MaxMemory":"1gb"}}`)(in)
+				in.CreationTimestamp = metav1.Now()
+			},
+			want: []string{"spec.components[engine].parameters.config[MaxMemory]"},
 		},
 		{
 			name: "reserved engine config", fixture: replicationFixture,
@@ -110,6 +113,7 @@ func TestValidate(t *testing.T) {
 			mutate: func(in *corev1alpha1.Instance) {
 				engineParameters(`{"config":{"MaxMemory":"1gb"}}`)(in)
 				in.CreationTimestamp = metav1.Now()
+				in.ResourceVersion = "1"
 			},
 			warns: true,
 		},

@@ -64,7 +64,7 @@ func (p *Provider) Validate(in controller.ValidationInput) controller.Validation
 	// Reconciliation validates a stored Instance without an Old object.
 	// Do not block it from reconciling unchanged legacy config.
 	unchanged := in.Old != nil && maps.Equal(engineConfig(instance), engineConfig(in.Old))
-	stored := in.Old == nil && !instance.CreationTimestamp.IsZero()
+	stored := in.Old == nil && instance.ResourceVersion != ""
 	if unchanged || stored {
 		for _, err := range configErrs {
 			warnings = append(warnings, err.Error())
